@@ -1,0 +1,6 @@
+[project]
+name = "shared"
+version = "0.1.0"
+description = "Code shared between apps/api and workers/pipeline: Cosmos schema, prompt templates, scoring rubric"
+requires-python = ">=3.12"
+dependencies = []

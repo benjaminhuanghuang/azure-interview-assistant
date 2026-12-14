@@ -1,0 +1,24 @@
+# azd project file: https://aka.ms/azure-dev/azure-yaml
+name: azure-interview-assistant
+
+services:
+  web:
+    project: ./apps/web
+    host: containerapp
+    language: ts
+    docker:
+      path: Dockerfile
+
+  api:
+    project: ./apps/api
+    host: containerapp
+    language: python
+    docker:
+      path: Dockerfile
+
+  pipeline:
+    project: ./workers/pipeline
+    host: containerapp
+    language: python
+    docker:
+      path: Dockerfile

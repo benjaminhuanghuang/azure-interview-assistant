@@ -1,0 +1,49 @@
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+uv.lock
+
+# Azure Developer CLI / Bicep
+.azure/
+*.bicepparam.user
+
+# Terraform-style local state (in case infra adds it later)
+*.tfstate
+*.tfstate.*
+
+# Logs
+*.log
+
+# Coverage
+coverage/
+.coverage
+htmlcov/
+
+# Editor / OS
+.DS_Store
+.vscode/*
+!.vscode/settings.json
+.idea/
