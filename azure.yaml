@@ -16,9 +16,12 @@ services:
     docker:
       path: Dockerfile
 
-  pipeline:
-    project: ./workers/pipeline
-    host: containerapp
-    language: python
-    docker:
-      path: Dockerfile
+  # pipeline: re-added once Service Bus + the event-driven ACA Job exist
+  # (see docs/architecture.md's "Azure deployment roadmap"). Until then
+  # there's no matching Container App for `azd deploy` to target.
+  # pipeline:
+  #   project: ./workers/pipeline
+  #   host: containerapp
+  #   language: python
+  #   docker:
+  #     path: Dockerfile

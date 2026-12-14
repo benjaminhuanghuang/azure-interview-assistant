@@ -44,6 +44,8 @@ azure.microsoft.com
 - Azure Web PubSub pushes processing progress to the frontend in real time
 - Needs to handle idempotency, retry, and the dead-letter queue properly
 
+## Log Analytics + Application Insights
+
 ### Infra & DevOps
 
 - Bicep + azd (Azure Developer CLI)
@@ -56,3 +58,4 @@ azure.microsoft.com
 - Azure Cosmos DB: 400 RU/s and 5 GB storage per month
 - Speech: 0.5M neural characters
 - Web PubSub: 20,000 messages/ day, 20 concurrent connections/ unit
+- Log Analytics： 5GB/month

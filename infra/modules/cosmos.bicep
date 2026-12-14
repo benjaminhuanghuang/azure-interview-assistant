@@ -1,1 +1,85 @@
-// TODO: define the cosmos resource(s) for this environment.
+// Cosmos DB for NoSQL. Free tier (one per subscription) to match the
+// README's budget target. Local/key auth is disabled entirely — the API
+// authenticates with its managed identity via a Cosmos SQL role assignment.
+//
+// Container/partition-key choices here are a best guess: packages/shared_py's
+// schema isn't written yet, so revisit this once it is.
+param environmentName string
+param location string
+param tags object = {}
+param apiPrincipalId string
+
+var resourceToken = toLower(uniqueString(subscription().id, environmentName, location))
+var dataContributorRoleId = '00000000-0000-0000-0000-000000000002'
+
+resource cosmos 'Microsoft.DocumentDB/databaseAccounts@2024-05-15' = {
+  name: 'cosmos-${resourceToken}'
+  location: location
+  tags: tags
+  kind: 'GlobalDocumentDB'
+  properties: {
+    databaseAccountOfferType: 'Standard'
+    enableFreeTier: true
+    disableLocalAuth: true
+    consistencyPolicy: {
+      defaultConsistencyLevel: 'Session'
+    }
+    locations: [
+      {
+        locationName: location
+        failoverPriority: 0
+      }
+    ]
+  }
+}
+
+resource database 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases@2024-05-15' = {
+  parent: cosmos
+  name: 'interview-assistant'
+  properties: {
+    resource: {
+      id: 'interview-assistant'
+    }
+  }
+}
+
+resource usersContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@2024-05-15' = {
+  parent: database
+  name: 'users'
+  properties: {
+    resource: {
+      id: 'users'
+      partitionKey: {
+        paths: ['/id']
+        kind: 'Hash'
+      }
+    }
+  }
+}
+
+resource sessionsContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@2024-05-15' = {
+  parent: database
+  name: 'sessions'
+  properties: {
+    resource: {
+      id: 'sessions'
+      partitionKey: {
+        paths: ['/userId']
+        kind: 'Hash'
+      }
+    }
+  }
+}
+
+resource apiRoleAssignment 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments@2024-05-15' = {
+  parent: cosmos
+  name: guid(cosmos.id, apiPrincipalId, dataContributorRoleId)
+  properties: {
+    principalId: apiPrincipalId
+    roleDefinitionId: '${cosmos.id}/sqlRoleDefinitions/${dataContributorRoleId}'
+    scope: cosmos.id
+  }
+}
+
+output endpoint string = cosmos.properties.documentEndpoint
+output databaseName string = database.name

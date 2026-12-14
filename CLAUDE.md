@@ -6,9 +6,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Interview Assistant: an AI voice-interview practice app running on Azure. See [README.md](README.md) for the full feature list and tech stack, and [docs/folder structure.md](docs/folder%20structure.md) for the directory layout and rationale.
 
-**Current state: scaffold only.** `apps/api/app/**`, `workers/pipeline/handlers/**`, and `infra/modules/*.bicep` are stub files (routers with no logic, empty service/handler bodies, bicep modules that are just a `// TODO` comment). Don't assume any endpoint, handler, or Azure resource is implemented until you've checked the file's actual contents.
+**Current state: mostly scaffold.** `apps/api/app/**` (routers, services, repositories) and `workers/pipeline/handlers/**` are stub files with no logic. Under `infra/modules/`, `monitor.bicep`, `container-apps.bicep`, `container-app.bicep`, `cosmos.bicep`, and `storage.bicep` are implemented (Phase 1 of the deployment roadmap below); `keyvault.bicep`, `servicebus.bicep`, `webpubsub.bicep`, `openai.bicep`, and `speech.bicep` are still `// TODO` stubs for later phases. Don't assume any endpoint, handler, or Azure resource is implemented until you've checked the file's actual contents.
 
 All file content in this repo (code, comments, docs, commit messages) is written in English, regardless of what language the conversation is in.
+
+This project's primary purpose is learning Azure/IaC best practices, not shipping fast. When there's a tradeoff between the simplest thing that works and the idiomatic/production pattern (e.g. a reusable Bicep module vs. two copy-pasted resource blocks), prefer the latter and explain why — see `infra/modules/container-app.bicep` for the precedent.
 
 ## Repository layout
 
@@ -58,10 +60,13 @@ python main.py
 
 ### Infra (`azd`)
 
+Neither `az` nor `azd` is installed by default — `brew install azure-cli azd`, then `az login` and `azd auth login` before the first `azd up`.
+
 ```sh
-azd up                 # provision + deploy all three services
-azd deploy <service>   # web | api | pipeline — one service only
-azd pipeline config     # wires up GitHub Actions OIDC federated credentials
+azd env new dev        # first time only
+azd up                  # provision + deploy
+azd deploy <service>    # web | api — one service only (pipeline isn't deployable yet, see below)
+azd pipeline config      # wires up GitHub Actions OIDC federated credentials
 ```
 
-The GitHub Actions workflows in `.github/workflows/` currently only checkout code — the actual `azure/login` / `azd deploy` steps are commented out until `azd pipeline config` has been run once.
+See [docs/architecture.md](docs/architecture.md)'s "Azure deployment roadmap" for why `infra/` is being built in phases and what's deliberately still missing (Key Vault, Service Bus, Web PubSub, OpenAI, Speech, the `pipeline` service). The GitHub Actions workflows in `.github/workflows/` currently only checkout code — the actual `azure/login` / `azd deploy` steps are commented out until `azd pipeline config` has been run once.

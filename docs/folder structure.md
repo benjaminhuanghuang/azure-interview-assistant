@@ -7,8 +7,10 @@ azure-interview-assistant/
 │
 ├── infra/                              # Bicep, provisioned by `azd up`
 │   ├── main.bicep                      # Entry point, wires up the modules below
+│   ├── main.parameters.json            # Maps AZURE_ENV_NAME/AZURE_LOCATION into main.bicep's params
 │   └── modules/
-│       ├── container-apps.bicep        # ACA environment + the 3 container apps/jobs
+│       ├── container-apps.bicep        # ACR + ACA environment; calls container-app.bicep per service
+│       ├── container-app.bicep         # Generic, reusable single-Container-App module
 │       ├── cosmos.bicep                # Cosmos DB for NoSQL
 │       ├── storage.bicep               # Blob Storage (recordings)
 │       ├── servicebus.bicep            # Queue for the async pipeline
