@@ -6,7 +6,7 @@ and [docs/architecture.md](architecture.md)'s deployment roadmap for why).
 App code ships via GitHub Actions: build → push to GitHub Container
 Registry (ghcr.io) → `az containerapp update`.
 
-## GitHub Actions OIDC identity (done 2026-12-15)
+## GitHub Actions OIDC identity
 
 For `.github/workflows/deploy-web.yml` / `deploy-api.yml` to run
 `az containerapp update`, they authenticate to Azure with OIDC — no stored
@@ -21,6 +21,7 @@ project's deploy path doesn't go through `azd deploy`):
    to the app registration.
 3. **Federated identity credential** — trusts OIDC tokens only from this
    repo's `main` branch:
+
    ```json
    {
      "name": "github-main-branch",
@@ -29,6 +30,7 @@ project's deploy path doesn't go through `azd deploy`):
      "audiences": ["api://AzureADTokenExchange"]
    }
    ```
+
    A token signed for any other repo or branch is rejected — this is the
    actual security boundary, not the client ID.
 4. **Role assignment** — `Container Apps Contributor` (least-privilege
@@ -42,7 +44,7 @@ Secrets — none of these are credentials by themselves; without the
 federated-credential trust relationship above, knowing them grants nothing):
 
 | Variable | Value |
-|---|---|
+| --- | --- |
 | `AZURE_CLIENT_ID` | `6c9aa4fb-d097-4f97-9cb2-a838e3b37502` |
 | `AZURE_TENANT_ID` | `abc5313b-0ff0-41dc-a0e0-7c445711da40` |
 | `AZURE_SUBSCRIPTION_ID` | `5c198ecc-dad7-4f48-a13d-1c0d764f0810` |

@@ -14,6 +14,7 @@ on:
       - "apps/api/**"
       - "packages/shared_py/**"
       - ".github/workflows/deploy-api.yml"
+  workflow_dispatch:
 
 permissions:
   id-token: write
