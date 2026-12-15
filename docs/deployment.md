@@ -26,13 +26,28 @@ project's deploy path doesn't go through `azd deploy`):
    {
      "name": "github-main-branch",
      "issuer": "https://token.actions.githubusercontent.com",
-     "subject": "repo:benjaminhuanghuang/azure-interview-assistant:ref:refs/heads/main",
+     "subject": "repo:benjaminhuanghuang@13954047/azure-interview-assistant@1496838109:ref:refs/heads/main",
      "audiences": ["api://AzureADTokenExchange"]
    }
    ```
 
    A token signed for any other repo or branch is rejected — this is the
    actual security boundary, not the client ID.
+
+   **Note on the `subject` format:** GitHub's OIDC tokens for this
+   account/repo include immutable owner/repo IDs (`@13954047`,
+   `@1496838109`), not just the plain names. The credential was first
+   created with the plain-name subject
+   (`repo:benjaminhuanghuang/azure-interview-assistant:ref:refs/heads/main`),
+   which made `azure/login` fail with `AADSTS700213: No matching federated
+   identity record found` — the actual token's `sub` claim didn't match
+   what Azure had on file. Fixed via `az ad app federated-credential
+   update --id <appId> --federated-credential-id github-main-branch
+   --parameters '{"subject": "repo:<owner>@<ownerId>/<repo>@<repoId>:ref:refs/heads/main"}'`.
+   If this repo is ever renamed or transferred, the IDs stay the same (that's
+   the point — this format survives renames), but if it's deleted and
+   recreated from scratch, the new repo gets new IDs and this credential
+   needs updating again.
 4. **Role assignment** — `Container Apps Contributor` (least-privilege
    built-in role; can't touch Cosmos/Storage/anything else), scoped to the
    `rg-dev` resource group only, not the subscription.
