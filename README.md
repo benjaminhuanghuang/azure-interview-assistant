@@ -15,6 +15,7 @@
 ### Frontend
 
 - Next.js (App Router) + shadcn/ui + TailwindCSS
+- Auth.js
 
 ### Backend API
 
@@ -28,7 +29,7 @@
 ### Auth
 
 - Microsoft Entra External ID, support JWT and Role-Based Access Control with user and admin
-- Auth.js at frontend
+- Auth.js (next-auth v5) at frontend
 
 ### Data
 
