@@ -46,7 +46,7 @@ No virtualenv or lockfile exists yet. Install from `pyproject.toml` and run with
 ```sh
 cd apps/api
 pip install -e .
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --env-file .env   # --env-file loads AUTH_API_JWT_SECRET etc., see docs/auth.md
 pytest   # testpaths = ["tests"], currently empty
 ```
 

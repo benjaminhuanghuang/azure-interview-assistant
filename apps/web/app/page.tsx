@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -25,7 +27,9 @@ export default function Home() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button className="w-full">Start Interview</Button>
+          <Button asChild className="w-full">
+            <Link href="/interview">Start Interview</Link>
+          </Button>
         </CardContent>
       </Card>
     </main>
