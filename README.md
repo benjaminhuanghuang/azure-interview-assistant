@@ -28,6 +28,7 @@
 ### Auth
 
 - Microsoft Entra External ID, support JWT and Role-Based Access Control with user and admin
+- Auth.js at frontend
 
 ### Data
 
