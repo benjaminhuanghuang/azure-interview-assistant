@@ -13,5 +13,5 @@ Application type 选 Web application
 Authorized redirect URIs 加两条：
 <http://localhost:3000/api/auth/callback/google（本地开发）>
 prod 域名那条，等 web 的 Container App 真实 URL 定下来再补（现在是 <https://ca-web-j2lyjh7gxdb6i.happypond-58f3a062.canadacentral.azurecontainerapps.io/api/auth/callback/google）>
-创建完会给你 Client ID 和 Client Secret，分别填进 apps/web/.env.local 的 AUTH_GOOGLE_ID/AUTH_GOOGLE_SECRET（照着 .env.example 的字段名）
-你拿到这两个值之后告诉我，我帮你核对 .env.local 配置对不对、顺带把 AUTH_SECRET/API_JWT_SECRET 这些也配上去跑一次本地登录测试。
+
+创建完会得到 Client ID 和 Client Secret，分别填进 apps/web/.env.local 的 AUTH_GOOGLE_ID/AUTH_GOOGLE_SECRET（照着 .env.example 的字段名）
