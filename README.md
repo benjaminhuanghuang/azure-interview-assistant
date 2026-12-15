@@ -62,3 +62,9 @@ azure.microsoft.com
 - Speech: 0.5M neural characters
 - Web PubSub: 20,000 messages/ day, 20 concurrent connections/ unit
 - Log Analytics： 5GB/month
+
+## Access
+
+[Web]<https://ca-web-j2lyjh7gxdb6i.happypond-58f3a062.canadacentral.azurecontainerapps.io/>
+
+[Api]<https://ca-api-j2lyjh7gxdb6i.happypond-58f3a062.canadacentral.azurecontainerapps.io/>
