@@ -1,50 +1,48 @@
-// Auth.js (next-auth v5) config. This is the whole OAuth client side of
-// the design in docs/auth.md: Next.js drives the login redirect/callback,
-// holds the session as an httpOnly cookie, and attaches the access token
-// when it calls the api — the api itself never sees a login flow, only a
-// bearer token (apps/api/app/core/auth.py).
+// Auth.js (next-auth v5) config. Still the BFF pattern from docs/auth.md:
+// Next.js drives the login redirect/callback and holds the session as an
+// httpOnly cookie. What changed from the original Entra External ID
+// design: Google/GitHub access tokens are opaque strings, not JWTs the
+// api can verify on its own against a public JWKS — so instead of
+// forwarding a provider token, web mints its own short-lived JWT (see
+// lib/api-token.ts) that api verifies with a shared secret. See
+// docs/auth.md's "Why not Entra External ID" section for why.
 import NextAuth from "next-auth";
-import MicrosoftEntraID from "next-auth/providers/microsoft-entra-id";
+import Google from "next-auth/providers/google";
+import GitHub from "next-auth/providers/github";
+
+// Temporary stand-in for real role management: no Cosmos `users` container
+// is wired up yet (apps/api/app/repositories/cosmos_repository.py is still
+// a stub), so "admin" is just an env var allowlist by email for now. Once
+// the repository layer exists, move this to a Cosmos lookup on first sign-in
+// instead — see docs/auth.md's "User profile" section.
+const adminEmails = (process.env.ADMIN_EMAILS ?? "")
+  .split(",")
+  .map((e) => e.trim().toLowerCase())
+  .filter(Boolean);
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  providers: [
-    MicrosoftEntraID({
-      // Requests the api's custom scope so the access token's `aud` claim
-      // ends up being the api app registration's Application ID URI, not
-      // this (web) app's client ID — see docs/auth.md's "Entra External
-      // ID" section for why that distinction matters.
-      authorization: {
-        params: {
-          scope: `openid profile email ${process.env.AUTH_API_SCOPE ?? ""}`.trim(),
-        },
-      },
-    }),
-  ],
+  providers: [Google, GitHub],
   session: {
-    // No database for sessions: the Cosmos `users` document is created
-    // lazily on first sign-in (see docs/auth.md's "User profile" section),
-    // it isn't the session store.
+    // No database for sessions: the Cosmos `users` document (once it
+    // exists) is created lazily on first sign-in, it isn't the session
+    // store.
     strategy: "jwt",
   },
   callbacks: {
-    // Carry the access token (to call the api with) and the Entra `oid` +
-    // `roles` claims from the ID token onto our own session/JWT, so
-    // Server Components/Actions can read them via `auth()` without
-    // re-parsing a raw token.
-    async jwt({ token, account, profile }) {
-      if (account) {
-        token.accessToken = account.access_token;
-      }
-      if (profile) {
-        token.oid = (profile as { oid?: string }).oid;
-        token.roles = (profile as { roles?: string[] }).roles ?? [];
+    async jwt({ token }) {
+      if (token.email) {
+        token.roles = adminEmails.includes(token.email.toLowerCase())
+          ? ["admin"]
+          : ["user"];
       }
       return token;
     },
     async session({ session, token }) {
-      session.accessToken = token.accessToken as string | undefined;
-      session.user.oid = token.oid as string | undefined;
-      session.user.roles = (token.roles as string[] | undefined) ?? [];
+      // `token.sub` is the provider's stable user id (set by Auth.js
+      // itself); surfaced here since the default Session type doesn't
+      // include it.
+      session.user.id = token.sub ?? "";
+      session.user.roles = (token.roles as string[] | undefined) ?? ["user"];
       return session;
     },
   },

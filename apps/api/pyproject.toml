@@ -9,7 +9,7 @@ dependencies = [
     "azure-cosmos>=4.7",
     "azure-storage-blob>=12.23",
     "azure-identity>=1.19",
-    "pyjwt[crypto]>=2.9",
+    "pyjwt>=2.9",
 ]
 
 [tool.pytest.ini_options]
