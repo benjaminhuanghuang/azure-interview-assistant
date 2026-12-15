@@ -4,8 +4,16 @@
 //
 // Container/partition-key choices here are a best guess: packages/shared_py's
 // schema isn't written yet, so revisit this once it is.
+//
+// `cosmosLocation` is separate from `location`: Cosmos free-tier capacity in
+// canadacentral was unavailable (ServiceUnavailable on account creation,
+// twice), so this account lives in a different allowed region from the rest
+// of the stack. `location` is kept as its own param purely so this module's
+// resourceToken matches every other module's (same naming convention,
+// cross-region placement aside).
 param environmentName string
 param location string
+param cosmosLocation string = location
 param tags object = {}
 param apiPrincipalId string
 
@@ -14,7 +22,7 @@ var dataContributorRoleId = '00000000-0000-0000-0000-000000000002'
 
 resource cosmos 'Microsoft.DocumentDB/databaseAccounts@2024-05-15' = {
   name: 'cosmos-${resourceToken}'
-  location: location
+  location: cosmosLocation
   tags: tags
   kind: 'GlobalDocumentDB'
   properties: {
@@ -26,7 +34,7 @@ resource cosmos 'Microsoft.DocumentDB/databaseAccounts@2024-05-15' = {
     }
     locations: [
       {
-        locationName: location
+        locationName: cosmosLocation
         failoverPriority: 0
       }
     ]

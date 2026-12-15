@@ -15,12 +15,15 @@
 ### Frontend
 
 - Next.js (App Router) + shadcn/ui + TailwindCSS
-- Deployed on Azure Container Apps (ACA).
 
 ### Backend API
 
 - Python FastAPI
-- Deployed on Azure Container Apps (ACA).
+
+### Container Platform
+
+- GitHub Container Registry (ghcr.io): stores the built `web`/`api` images, public so Container Apps can pull them with no registry credentials at all. Free — avoids Azure Container Registry's flat ~$5/month (no free tier). Images get built and pushed by GitHub Actions using its built-in `GITHUB_TOKEN`, no manually-managed token anywhere.
+- Azure Container Apps (ACA) Environment: shared hosting environment both services run in. Each service has its own managed identity (used for Cosmos/Storage RBAC, not for pulling images) and scales independently (scale-to-zero when idle).
 
 ### Auth
 
@@ -55,7 +58,7 @@ azure.microsoft.com
 
 ## Budget control
 
-- Azure Cosmos DB: 400 RU/s and 5 GB storage per month
+- Azure Cosmos DB: 1000 RU/s and 5 GB storage per month
 - Speech: 0.5M neural characters
 - Web PubSub: 20,000 messages/ day, 20 concurrent connections/ unit
 - Log Analytics： 5GB/month

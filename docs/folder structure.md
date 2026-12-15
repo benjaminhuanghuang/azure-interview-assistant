@@ -9,7 +9,7 @@ azure-interview-assistant/
 │   ├── main.bicep                      # Entry point, wires up the modules below
 │   ├── main.parameters.json            # Maps AZURE_ENV_NAME/AZURE_LOCATION into main.bicep's params
 │   └── modules/
-│       ├── container-apps.bicep        # ACR + ACA environment; calls container-app.bicep per service
+│       ├── container-apps.bicep        # ACA environment; calls container-app.bicep per service (images are public on ghcr.io, no registry resource needed)
 │       ├── container-app.bicep         # Generic, reusable single-Container-App module
 │       ├── cosmos.bicep                # Cosmos DB for NoSQL
 │       ├── storage.bicep               # Blob Storage (recordings)

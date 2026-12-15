@@ -43,6 +43,7 @@ module cosmos './modules/cosmos.bicep' = {
   params: {
     environmentName: environmentName
     location: location
+    cosmosLocation: 'swedencentral' // canadacentral free-tier capacity unavailable, see cosmos.bicep
     tags: tags
     apiPrincipalId: containerApps.outputs.apiIdentityPrincipalId
   }
@@ -60,7 +61,6 @@ module storage './modules/storage.bicep' = {
   }
 }
 
-output AZURE_CONTAINER_REGISTRY_ENDPOINT string = containerApps.outputs.AZURE_CONTAINER_REGISTRY_ENDPOINT
 output SERVICE_API_ENDPOINT_URL string = containerApps.outputs.API_BASE_URL
 output SERVICE_WEB_ENDPOINT_URL string = containerApps.outputs.WEB_BASE_URL
 output COSMOS_ENDPOINT string = cosmos.outputs.endpoint

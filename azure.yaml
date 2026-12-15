@@ -1,4 +1,12 @@
 # azd project file: https://aka.ms/azure-dev/azure-yaml
+#
+# No `docker:` block on these services: azd's build/push flow assumes an
+# Azure Container Registry, and this project doesn't have one (images are
+# public on ghcr.io instead — see docs/architecture.md). `azd` here is only
+# used to provision infra (`azd provision`); GitHub Actions builds, pushes
+# to ghcr.io with its built-in GITHUB_TOKEN, and runs
+# `az containerapp update --image ...` directly — `azd deploy` is not part
+# of this project's deploy path.
 name: azure-interview-assistant
 
 services:
@@ -6,15 +14,11 @@ services:
     project: ./apps/web
     host: containerapp
     language: ts
-    docker:
-      path: Dockerfile
 
   api:
     project: ./apps/api
     host: containerapp
     language: python
-    docker:
-      path: Dockerfile
 
   # pipeline: re-added once Service Bus + the event-driven ACA Job exist
   # (see docs/architecture.md's "Azure deployment roadmap"). Until then

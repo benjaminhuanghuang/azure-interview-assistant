@@ -1,44 +1,27 @@
-// One Container App: its own user-assigned identity (least privilege,
-// scoped to this service only), an AcrPull grant on that identity, and an
-// externally-reachable ingress. Generic and reusable so each service in
-// container-apps.bicep is one module call instead of copy-pasted
-// boilerplate — adding the `pipeline` service in a later phase means one
-// more call here, not a third near-duplicate resource block.
+// One Container App: its own user-assigned identity (used for Cosmos/
+// Storage RBAC, not for pulling images) and an externally-reachable
+// ingress. Generic and reusable so each service in container-apps.bicep is
+// one module call instead of copy-pasted boilerplate — adding the
+// `pipeline` service in a later phase means one more call here, not a
+// third near-duplicate resource block.
+//
+// No registry/AcrPull wiring: images are public on GitHub Container
+// Registry (ghcr.io), so Container Apps pulls them with no credentials at
+// all — see docs/architecture.md's deployment roadmap for why.
 param name string
 param location string
 param tags object = {}
 param serviceName string
 param containerAppsEnvironmentId string
-param containerRegistryId string
-param containerRegistryLoginServer string
 param targetPort int
 param minReplicas int = 0
 param maxReplicas int = 3
 param image string = 'mcr.microsoft.com/azuredocs/containerapps-helloworld:latest'
 
-var acrPullRoleId = subscriptionResourceId(
-  'Microsoft.Authorization/roleDefinitions',
-  '7f951dda-4ed3-4680-a7ca-43fe172d538d'
-)
-
-resource containerRegistry 'Microsoft.ContainerRegistry/registries@2023-07-01' existing = {
-  name: last(split(containerRegistryId, '/'))
-}
-
 resource identity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
   name: 'id-${name}'
   location: location
   tags: tags
-}
-
-resource acrPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(containerRegistry.id, identity.id, 'AcrPull')
-  scope: containerRegistry
-  properties: {
-    principalId: identity.properties.principalId
-    principalType: 'ServicePrincipal'
-    roleDefinitionId: acrPullRoleId
-  }
 }
 
 resource containerApp 'Microsoft.App/containerApps@2024-03-01' = {
@@ -59,12 +42,6 @@ resource containerApp 'Microsoft.App/containerApps@2024-03-01' = {
         external: true
         targetPort: targetPort
       }
-      registries: [
-        {
-          server: containerRegistryLoginServer
-          identity: identity.id
-        }
-      ]
     }
     template: {
       containers: [
@@ -83,9 +60,6 @@ resource containerApp 'Microsoft.App/containerApps@2024-03-01' = {
       }
     }
   }
-  dependsOn: [
-    acrPull
-  ]
 }
 
 output identityPrincipalId string = identity.properties.principalId
