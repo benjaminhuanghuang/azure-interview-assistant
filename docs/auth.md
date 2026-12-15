@@ -4,7 +4,11 @@
 
 Originally designed around Microsoft Entra External ID (CIAM) — see git history for that design if useful context. Abandoned: creating a CIAM tenant is the ARM resource `Microsoft.AzureActiveDirectory/ciamDirectories`, and this subscription's region-restriction policy (`sys.regionrestriction`, allowed locations `belgiumcentral`/`swedencentral`/`canadacentral`/`francecentral`/`denmarkeast`) rejects it no matter which of the 4 `location` values the resource type accepts (`United States`/`Europe`/`Asia Pacific`/`Australia`) — none of those strings match any allowed region slug, confirmed via `az policy assignment list` and two failed deployment attempts. Not fixable by picking a different value; would need Azure support to add a region, or a different subscription.
 
-Replaced with Google + GitHub OAuth instead — see below.
+Replaced with Google OAuth instead — see below.
+
+**The architectural consequence of that swap, stated plainly before the rest of this doc gets into implementation detail**: the core of the Entra design was that the api never had to share any secret with web — it could verify a token entirely on its own using Entra's public key, because Entra could issue a JWT whose `aud` claim pointed at the api. That only works because Entra is willing to issue a JWT scoped to a third-party audience. Google's OAuth access token is an opaque string, not a JWT at all — there is nothing for the api to independently verify with a JWKS the way it could with Entra.
+
+So the real design had to become: **web signs its own JWT and hands it to the api; the api verifies it with a secret both sides share (HS256)** — not "the api independently verifies a token a third party signed" (RS256 + JWKS). This is a genuine step down in the security model (from "zero shared secret" to "web and api share one secret"), but there's no cleaner option once the identity provider is Google instead of Entra. See "Why a shared secret" under Backend below for the fuller tradeoff.
 
 ## Frontend
 
@@ -12,19 +16,19 @@ Done directly in Next.js; the api never participates in the login flow — this 
 
 Division of responsibility:
 
-- **Next.js (web)** acts as the OAuth client: it drives the whole login redirect/callback/token-acquisition flow (via Auth.js's Google and GitHub providers). This happens on Next.js's **server side** (a Route Handler), not in client-side browser JS — this project's `web` runs as a real Node server inside a Container App (`host: containerapp`), not a static export, so it has server-side capability to use.
+- **Next.js (web)** acts as the OAuth client: it drives the whole login redirect/callback/token-acquisition flow (via Auth.js's Google provider). This happens on Next.js's **server side** (a Route Handler), not in client-side browser JS — this project's `web` runs as a real Node server inside a Container App (`host: containerapp`), not a static export, so it has server-side capability to use.
 - **FastAPI (api)** is purely a "resource server". It has no concept of login and never handles a redirect — it does exactly one thing: on each request, check `Authorization: Bearer <token>`, verify the JWT's signature/`iss`/`aud`, and read the role claims out of it to make an authorization decision. That's what [apps/api/app/core/auth.py](../apps/api/app/core/auth.py) implements.
 
 ## Auth.js
 
-Best choice: Auth.js (next-auth v5) with its built-in `Google` and `GitHub` providers.
+Best choice: Auth.js (next-auth v5) with its built-in `Google` provider.
 
 Reasoning:
 
-1. Both are officially maintained providers with minimal config — just a client ID/secret pair per provider, no hand-rolled OAuth authorization-code exchange.
+1. It's an officially maintained provider with minimal config — just a client ID/secret pair, no hand-rolled OAuth authorization-code exchange.
 2. The security-sensitive details are handled by Auth.js internally: PKCE, CSRF state validation, session cookie encryption, token refresh — these are exactly the parts of an auth flow most prone to bugs. This project's learning value should go toward Azure/IaC practices, not reinventing an auth protocol.
 3. Native App Router support: there's an official integration pattern for Next.js App Router (`proxy.ts` + Route Handler) that maps directly onto `apps/web`'s existing structure.
-4. Adding a second provider (GitHub, alongside Google) is one more array entry in `auth.ts` — multi-provider was effectively free once Auth.js was already the choice.
+4. Only Google is wired up for now (`apps/web/auth.ts`'s `providers: [Google]`) — adding another provider later is one more array entry, not a redesign.
 
 ```sh
 npm install next-auth@beta jose
@@ -34,16 +38,16 @@ npm install next-auth@beta jose
 
 ## Why not MSAL.js
 
-Why not have the browser talk to an IdP directly with a client-side SDK and call the api with the token straight from client-side code (a pure SPA pattern): the access token would end up sitting in the browser (localStorage, or JS-accessible memory), which is a bigger XSS exposure — and Next.js App Router already has server-side capability, so there's no reason to give up that layer of protection. (This reasoning predates the Entra→Google/GitHub switch and still applies unchanged.)
+Why not have the browser talk to an IdP directly with a client-side SDK and call the api with the token straight from client-side code (a pure SPA pattern): the access token would end up sitting in the browser (localStorage, or JS-accessible memory), which is a bigger XSS exposure — and Next.js App Router already has server-side capability, so there's no reason to give up that layer of protection. (This reasoning predates the Entra→Google switch and still applies unchanged.)
 
 ## Workflow
 
-1. User clicks "Continue with Google" (or GitHub) on `/login` → Next.js server redirects the browser to that provider's sign-in page.
-2. User signs in; the provider redirects the browser back to Next.js's callback route (still handled server-side, at `/api/auth/callback/<provider>`).
+1. User clicks "Continue with Google" on `/login` → Next.js server redirects the browser to Google's sign-in page.
+2. User signs in; Google redirects the browser back to Next.js's callback route (still handled server-side, at `/api/auth/callback/google`).
 3. Next.js server exchanges the authorization code for tokens with the provider (server-to-server; the client secret stays on the Next.js server, never sent to the browser).
 4. Next.js stores its own session as an httpOnly cookie (JWT strategy, encrypted with `AUTH_SECRET`) and returns that to the browser. The browser never sees the provider's own access token.
 5. When web needs to call the api, Next.js server-side code calls [`getApiToken()`](../apps/web/lib/api-token.ts), which reads the current session and **mints a new, separate JWT** (signed with `API_JWT_SECRET`, 5-minute expiry, `aud: "interview-assistant-api"`, `iss: "interview-assistant-web"`), then attaches it as `Authorization: Bearer ...`.
-6. FastAPI validates that minted token against the same shared secret; it never sees a Google/GitHub token at all.
+6. FastAPI validates that minted token against the same shared secret; it never sees a Google token at all.
 
 Because the browser never calls the api directly — every call is proxied through the Next.js server — the api doesn't need `CORSMiddleware` for these authenticated calls. CORS only becomes relevant if some endpoint is ever meant to be called straight from browser JS on a different origin, which isn't the design here.
 
@@ -56,13 +60,13 @@ What [apps/api/app/core/auth.py](../apps/api/app/core/auth.py) does (implemented
 3. Role checks go through a second dependency, `require_role("admin")`, applied to routes that need admin access (the router in `admin.py`).
 4. The api is fully stateless — every request verifies its own token independently, with no server-side session — which is also why the Container App can safely run with `minReplicas: 0` (scale-to-zero).
 
-**Why a shared secret instead of the original zero-shared-secret design**: Entra would have issued a JWT the api could verify entirely on its own, against Entra's public JWKS — no secret shared between web and api at all. Google/GitHub don't give web a JWT meant for a third-party audience (Google's access token is opaque; GitHub's OAuth flow doesn't issue JWTs at all), so there's nothing for the api to verify independently. Instead, web itself becomes the token issuer: it mints a short-lived, purpose-built JWT after confirming the user via whichever provider they used, and api trusts it because both sides hold `API_JWT_SECRET`. This is a real step down in the security model (a leaked `API_JWT_SECRET` lets anyone mint valid api tokens, whereas a leaked Entra JWKS endpoint is public anyway and leaks nothing) — acceptable here because both services deploy from the same repo/pipeline and the secret can later move into Key Vault (Phase 2, see [docs/architecture.md](architecture.md)) with RBAC-scoped access instead of a plain env var.
+**Why a shared secret instead of the original zero-shared-secret design**: Entra would have issued a JWT the api could verify entirely on its own, against Entra's public JWKS — no secret shared between web and api at all. Google doesn't give web a JWT meant for a third-party audience (its access token is an opaque string), so there's nothing for the api to verify independently. Instead, web itself becomes the token issuer: it mints a short-lived, purpose-built JWT after confirming the user via Google, and api trusts it because both sides hold `API_JWT_SECRET`. This is a real step down in the security model (a leaked `API_JWT_SECRET` lets anyone mint valid api tokens, whereas a leaked Entra JWKS endpoint is public anyway and leaks nothing) — acceptable here because both services deploy from the same repo/pipeline and the secret can later move into Key Vault (Phase 2, see [docs/architecture.md](architecture.md)) with RBAC-scoped access instead of a plain env var.
 
 Configuration: [`app/core/config.py`](../apps/api/app/core/config.py) reads `AUTH_API_JWT_SECRET` from the environment — must be the exact same value as `apps/web`'s `API_JWT_SECRET`.
 
 ## Roles, without Entra App Roles
 
-Google/GitHub have no equivalent of Entra's App Roles — there's no "assign this signed-in user the admin role" step built into the provider. For now, [`auth.ts`](../apps/web/auth.ts) checks the signed-in user's email against a comma-separated `ADMIN_EMAILS` env var and puts `roles: ["admin"]` or `["user"]` into the session/JWT accordingly. This is a placeholder, not a final design: it means granting/revoking admin requires an env var change (and a redeploy) rather than a UI action. Once `apps/api/app/repositories/cosmos_repository.py` exists, move this to a real lookup — a `role` field on the Cosmos `users` document, settable by an existing admin through the admin UI — and drop the env var.
+Google has no equivalent of Entra's App Roles — there's no "assign this signed-in user the admin role" step built into the provider. For now, [`auth.ts`](../apps/web/auth.ts) checks the signed-in user's email against a comma-separated `ADMIN_EMAILS` env var and puts `roles: ["admin"]` or `["user"]` into the session/JWT accordingly. This is a placeholder, not a final design: it means granting/revoking admin requires an env var change (and a redeploy) rather than a UI action. Once `apps/api/app/repositories/cosmos_repository.py` exists, move this to a real lookup — a `role` field on the Cosmos `users` document, settable by an existing admin through the admin UI — and drop the env var.
 
 ## User profile
 

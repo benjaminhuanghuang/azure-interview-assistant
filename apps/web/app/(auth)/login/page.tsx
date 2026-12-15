@@ -1,6 +1,6 @@
-// Sign-in page. Google/GitHub own the actual credential UI — this page's
-// job is just to kick off the redirect via a Server Action, so no client
-// JS is needed for the buttons themselves.
+// Sign-in page. Google owns the actual credential UI — this page's job is
+// just to kick off the redirect via a Server Action, so no client JS is
+// needed for the button itself.
 import { Suspense } from "react";
 import { signIn } from "@/auth";
 import { Button } from "@/components/ui/button";
@@ -32,11 +32,11 @@ export default function LoginPage({
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          <Suspense fallback={<Skeleton className="h-18 w-full" />}>
-            <ProviderButtons searchParams={searchParams} />
+          <Suspense fallback={<Skeleton className="h-9 w-full" />}>
+            <ContinueButton searchParams={searchParams} />
           </Suspense>
           <p className="text-muted-foreground text-center text-xs text-balance">
-            By continuing you agree to sign in via your chosen provider.
+            By continuing you agree to sign in with your Google account.
           </p>
         </CardContent>
       </Card>
@@ -47,36 +47,23 @@ export default function LoginPage({
 // `searchParams` is only resolved in here so the Suspense boundary above
 // can stream a fallback instead of blocking the whole route on it
 // (required under Cache Components, see next.config.ts).
-async function ProviderButtons({
+async function ContinueButton({
   searchParams,
 }: {
   searchParams: Promise<{ callbackUrl?: string }>;
 }) {
   const { callbackUrl } = await searchParams;
-  const redirectTo = callbackUrl ?? "/dashboard";
 
   return (
-    <div className="flex flex-col gap-2">
-      <form
-        action={async () => {
-          "use server";
-          await signIn("google", { redirectTo });
-        }}
-      >
-        <Button className="w-full" size="lg" variant="outline" type="submit">
-          Continue with Google
-        </Button>
-      </form>
-      <form
-        action={async () => {
-          "use server";
-          await signIn("github", { redirectTo });
-        }}
-      >
-        <Button className="w-full" size="lg" variant="outline" type="submit">
-          Continue with GitHub
-        </Button>
-      </form>
-    </div>
+    <form
+      action={async () => {
+        "use server";
+        await signIn("google", { redirectTo: callbackUrl ?? "/dashboard" });
+      }}
+    >
+      <Button className="w-full" size="lg" type="submit">
+        Continue with Google
+      </Button>
+    </form>
   );
 }

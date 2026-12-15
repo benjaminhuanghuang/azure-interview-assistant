@@ -28,8 +28,8 @@
 
 ### Auth
 
-- Auth.js (next-auth v5) on the frontend: Google + GitHub OAuth sign-in
-- `web` mints a short-lived, shared-secret-signed JWT for calling `api` (not a provider token — Google/GitHub don't issue one usable for that); `api` validates it and enforces `user`/`admin` roles. See [docs/auth.md](docs/auth.md) for the design and why it isn't Entra External ID.
+- Auth.js (next-auth v5) on the frontend: Google OAuth sign-in
+- `web` mints a short-lived, shared-secret-signed JWT for calling `api` (not a provider token — Google doesn't issue one usable for that); `api` validates it and enforces `user`/`admin` roles. See [docs/auth.md](docs/auth.md) for the design and why it isn't Entra External ID.
 
 ### Data
 

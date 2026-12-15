@@ -22,14 +22,14 @@ azure-interview-assistant/
 │
 ├── apps/
 │   ├── web/                            # Next.js 16 (App Router) frontend — Azure Container Apps
-│   │   ├── auth.ts                     # Auth.js config: Google + GitHub providers, roles via ADMIN_EMAILS (see docs/auth.md)
+│   │   ├── auth.ts                     # Auth.js config: Google provider, roles via ADMIN_EMAILS (see docs/auth.md)
 │   │   ├── proxy.ts                    # Route protection: no session -> /login, /admin/** -> needs "admin" role
 │   │   ├── app/
 │   │   │   ├── layout.tsx              # Root layout, fonts, <Toaster />
 │   │   │   ├── page.tsx                # Landing page
 │   │   │   ├── globals.css             # Tailwind v4 + shadcn/ui theme tokens
 │   │   │   ├── api/auth/[...nextauth]/ # Auth.js route handler
-│   │   │   ├── (auth)/login/           # Sign-in page (Google/GitHub buttons)
+│   │   │   ├── (auth)/login/           # Sign-in page (Google button)
 │   │   │   ├── (user)/                 # Route group sharing app/(user)/layout.tsx's nav; URLs unaffected
 │   │   │   │   ├── dashboard/          # Analytics dashboard (trend charts)
 │   │   │   │   ├── interview/          # Voice interview: TTS, waveform, interruption
@@ -104,7 +104,7 @@ azure-interview-assistant/
 │
 ├── docs/
 │   ├── architecture.md                 # Azure deployment roadmap (phases)
-│   ├── auth.md                         # Auth design: Auth.js, Google/GitHub, the shared-secret JWT between web/api
+│   ├── auth.md                         # Auth design: Auth.js, Google OAuth, the shared-secret JWT between web/api
 │   ├── azure-resources.md              # Every real Azure resource actually provisioned, for review/cleanup
 │   ├── deployment.md                   # GitHub Actions OIDC setup, repo variables, verifying a deploy
 │   └── folder structure.md             # This file
@@ -130,7 +130,7 @@ azure-interview-assistant/
   There's no `infra/` module for identity: the Entra External ID tenant this
   project originally planned to provision via Bicep (`ciamDirectories`)
   turned out to be blocked by this subscription's region policy — see
-  `docs/auth.md`'s "Why not Entra External ID" section. Auth is Google/GitHub
+  `docs/auth.md`'s "Why not Entra External ID" section. Auth is Google
   OAuth instead, which needs no Azure-side resource at all.
 - `apps/web` uses shadcn/ui (Radix base, Nova preset, Tailwind v4): `button`,
   `card`, `dialog`, `alert-dialog`, `input`, `label`, `tabs`, `table`, `badge`,
